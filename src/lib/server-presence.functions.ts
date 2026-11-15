@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { presenceExpired, validateExpiration } from "./presence-expiration";
 
 /**
  * Browser-facing API for the server-side ("keep it running after I leave")
@@ -71,7 +72,7 @@ export const getServerPresenceStatus = createServerFn({ method: "GET" }).handler
 
     const heartbeat = session?.worker_heartbeat_at as string | null | undefined;
     const expiresAt = (session?.expires_at as string | null) ?? null;
-    const expired = expiresAt != null && new Date(expiresAt).getTime() <= Date.now();
+    const expired = presenceExpired(expiresAt);
     const desired = (session?.desired_state as "running" | "stopped") ?? "stopped";
     return {
       linked: true,
@@ -83,13 +84,10 @@ export const getServerPresenceStatus = createServerFn({ method: "GET" }).handler
         ? Math.round((Date.now() - new Date(heartbeat).getTime()) / 1000)
         : null,
       activity: (session?.activity as Json | null) ?? null,
-      expiresAt: expired ? null : expiresAt,
+      expiresAt,
     };
   },
 );
-
-/** Longest a status may auto-expire after: 7 days. */
-const MAX_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
 
 function validateActivity(input: { activity: Record<string, Json>; expiresInSeconds?: number | null }) {
   if (!input?.activity || typeof input.activity !== "object") {
@@ -101,18 +99,7 @@ function validateActivity(input: { activity: Record<string, Json>; expiresInSeco
   for (const key of allowed) {
     if (key in input.activity) activity[key] = input.activity[key] as Json;
   }
-  let expiresInSeconds: number | null = null;
-  if (input.expiresInSeconds != null) {
-    if (
-      typeof input.expiresInSeconds !== "number" ||
-      !Number.isFinite(input.expiresInSeconds) ||
-      input.expiresInSeconds < 60 ||
-      input.expiresInSeconds > MAX_EXPIRES_SECONDS
-    ) {
-      throw new Error("Invalid expiration.");
-    }
-    expiresInSeconds = Math.round(input.expiresInSeconds);
-  }
+  const expiresInSeconds = validateExpiration(input.expiresInSeconds);
   return { activity, expiresInSeconds };
 }
 

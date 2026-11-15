@@ -14,3 +14,5 @@
 - Creator workspace sections use local view state so switching among editor, library and settings preserves the current draft; saved-preset actions reuse existing authenticated functions.
 - Shared StudioNav keeps creator and inbox navigation consistent; preset library presentation stays separate from account storage and mutations.
 - Pending profile-table types are defined locally in profile functions rather than modifying generated Cloud types; server identity checks and queries remain unchanged.
+- Worker polling conditionally stops all expired running sessions before pagination; browser timers are not authoritative, so closing the app cannot prevent expiration.
+- Presence duration choices and validation share a browser-safe module to keep the controls and server limits consistent.

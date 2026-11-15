@@ -22,6 +22,16 @@ export const Route = createFileRoute("/api/public/worker/poll")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { freshAccessToken } = await import("@/lib/discord-oauth.server");
 
+        // Enforce deadlines independently of the browser, before pagination.
+        // The conditional update cannot stop a concurrently renewed session.
+        // Keep the deadline so the account panel can report that it expired.
+        const { error: expirationError } = await supabaseAdmin
+          .from("presence_sessions")
+          .update({ desired_state: "stopped", activity: null })
+          .eq("desired_state", "running")
+          .lte("expires_at", new Date().toISOString());
+        if (expirationError) return Response.json({ error: expirationError.message }, { status: 500 });
+
         const { data: rows, error } = await supabaseAdmin
           .from("presence_sessions")
           .select("discord_user_id, desired_state, activity, revision, updated_at")
@@ -49,7 +59,9 @@ export const Route = createFileRoute("/api/public/worker/poll")({
           });
         }
 
-        return Response.json({ sessions, server_time: new Date().toISOString() });
+        return Response.json({ sessions, server_time: new Date().toISOString() }, {
+          headers: { "Cache-Control": "no-store" },
+        });
       },
     },
   },
