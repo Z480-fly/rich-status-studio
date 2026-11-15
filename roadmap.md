@@ -7,3 +7,8 @@
 - [x] Reorganize the creator, presets and connection settings with a cleaner visual style.
 - [x] Add searchable, sorted preset library and clearer preset actions without changing storage.
 - [x] Check phone and desktop layouts, existing controls and app errors.
+
+# Status expiration
+- [x] Add duration choices and display the scheduled stop time.
+- [x] Enforce automatic stopping when the worker polls, even with the app closed.
+- [x] Test duration rules, worker clearing, and the linked-account flow.

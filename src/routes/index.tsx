@@ -44,6 +44,7 @@ import { PUBLIC_SITE_ORIGIN } from "@/lib/site";
 import { FONT_STYLES, SYMBOLS } from "@/lib/fonts";
 import { ImagePicker } from "@/components/ImagePicker";
 import { ActivityBridgePanel } from "@/components/ActivityBridgePanel";
+import { PRESENCE_DURATIONS, presenceExpired } from "@/lib/presence-expiration";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -163,6 +164,7 @@ function PresenceStudio() {
   // Server presence (drive the Linux worker): link status + worker heartbeat.
   const [sp, setSp] = useState<ServerPresenceStatus | null>(null);
   const [spBusy, setSpBusy] = useState(false);
+  const [duration, setDuration] = useState<number | null>(null);
 
   // The account is reachable from either surface: the Activity SDK, or the
   // linked-account session this browser holds.
@@ -494,7 +496,7 @@ function PresenceStudio() {
   const handleServerStart = async () => {
     setSpBusy(true);
     try {
-      await startServerPresence({ data: { activity: buildServerActivity() } });
+      await startServerPresence({ data: { activity: buildServerActivity(), expiresInSeconds: duration } });
       await refreshServerPresence();
       setStatus({ kind: "ok", message: "Go-live requested — the worker is applying it now." });
     } catch (error) {
@@ -510,7 +512,7 @@ function PresenceStudio() {
   const handleServerUpdate = async () => {
     setSpBusy(true);
     try {
-      await updateServerPresence({ data: { activity: buildServerActivity() } });
+      await updateServerPresence({ data: { activity: buildServerActivity(), expiresInSeconds: duration } });
       await refreshServerPresence();
       setStatus({
         kind: "ok",
@@ -557,6 +559,12 @@ function PresenceStudio() {
         <div hidden={workspace !== "presets"}><PresetLibrary saved={savedPresets} loading={savedLoading} linked={canUseAccount} busy={status.kind === "busy"} selectedId={editingId} templateId={presetId} onApply={applySavedPreset} onTemplate={choosePreset} onDuplicate={preset => void handleDuplicatePreset(preset)} onDelete={id => void handleDeletePreset(id)} onConnect={() => setWorkspace("settings")} /></div>
         <div hidden={workspace !== "settings"} className="py-6"><h2 className="text-2xl font-semibold">Settings</h2>        {/* Server presence: link + worker-driven Rich Presence */}
         <section className="connection-section py-5">
+          <div className="mb-5 max-w-sm">
+            <label htmlFor="presence-duration" className="mb-2 flex items-center gap-2 text-sm font-medium"><Timer className="size-4 text-primary" />Stop status after</label>
+            <select id="presence-duration" className="field w-full" value={duration ?? "never"} disabled={spBusy} onChange={event => setDuration(event.target.value === "never" ? null : Number(event.target.value))}>
+              {PRESENCE_DURATIONS.map(choice => <option key={choice.label} value={choice.seconds ?? "never"}>{choice.label}</option>)}
+            </select>
+          </div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Discord connection</h2>
@@ -651,7 +659,7 @@ function PresenceStudio() {
                               : "bg-muted-foreground"
                       }`}
                     />
-                    {serverWorkerLabel(sp.workerState)}
+                    {sp.desiredState === "stopped" && sp.workerState === "running" ? "Stopping presence…" : serverWorkerLabel(sp.workerState)}
                   </span>
                   {sp.workerSeenSecondsAgo != null && (
                     <span className="text-xs text-muted-foreground">
@@ -659,6 +667,7 @@ function PresenceStudio() {
                     </span>
                   )}
                 </div>
+                {sp.expiresAt ? <p className="mt-2 text-xs text-muted-foreground">{presenceExpired(sp.expiresAt) ? "Status expired" : "Stops"} · {new Date(sp.expiresAt).toLocaleString()}</p> : sp.desiredState === "running" ? <p className="mt-2 text-xs text-muted-foreground">Runs until you stop it</p> : null}
                 {sp.desiredState === "running" &&
                   !workerLive &&
                   (sp.workerSeenSecondsAgo == null || sp.workerSeenSecondsAgo > 90) && (
@@ -1036,7 +1045,7 @@ function PresenceStudio() {
                               : "bg-muted-foreground"
                       }`}
                     />
-                    {serverWorkerLabel(sp.workerState)}
+                    {sp.desiredState === "stopped" && sp.workerState === "running" ? "Stopping presence…" : serverWorkerLabel(sp.workerState)}
                   </span>
                   {sp.workerSeenSecondsAgo != null && (
                     <span className="text-xs text-muted-foreground">
@@ -1044,6 +1053,7 @@ function PresenceStudio() {
                     </span>
                   )}
                 </div>
+                {sp.expiresAt ? <p className="mt-2 text-xs text-muted-foreground">{presenceExpired(sp.expiresAt) ? "Status expired" : "Stops"} · {new Date(sp.expiresAt).toLocaleString()}</p> : sp.desiredState === "running" ? <p className="mt-2 text-xs text-muted-foreground">Runs until you stop it</p> : null}
                 {sp.desiredState === "running" &&
                   !workerLive &&
                   (sp.workerSeenSecondsAgo == null || sp.workerSeenSecondsAgo > 90) && (
