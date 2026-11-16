@@ -260,7 +260,7 @@ function ProfileBuilder() {
                   label="Profile picture"
                   allowGif
                   round
-                  value={draft.theme.avatarImage}
+                  value={draft.theme.avatarImage ?? ""}
                   onChange={(avatarImage) => patchTheme({ avatarImage })}
                 />
               </div>
