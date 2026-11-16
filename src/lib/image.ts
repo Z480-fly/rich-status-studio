@@ -19,6 +19,22 @@ export function isAcceptedImage(file: File): boolean {
  * Reads a file from the iPhone photo picker and shrinks it to something that
  * uploads quickly, returning a base64 data URL.
  */
+export const MAX_GIF_BYTES = 4 * 1024 * 1024;
+
+/** Like fileToResizedDataUrl, but keeps animated GIFs moving (sent untouched). */
+export async function fileToUploadDataUrl(file: File, keepGif = false): Promise<string> {
+  if (keepGif && file.type === "image/gif") {
+    if (file.size > MAX_GIF_BYTES) throw new Error("That GIF is larger than 4 MB. Try a smaller one.");
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("That GIF couldn't be read."));
+      reader.readAsDataURL(file);
+    });
+  }
+  return fileToResizedDataUrl(file);
+}
+
 export async function fileToResizedDataUrl(file: File): Promise<string> {
   if (!isAcceptedImage(file)) {
     throw new Error("That file isn't an image. Pick a photo instead.");

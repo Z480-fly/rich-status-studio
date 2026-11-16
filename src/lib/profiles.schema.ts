@@ -28,6 +28,8 @@ export interface ProfileTheme {
   background: string;
   /** Optional https image drawn behind the profile with a legibility scrim. */
   backgroundImage: string;
+  /** Optional https profile picture; falls back to the first letter. */
+  avatarImage: string;
   font: string;
   decoration: string;
   layout: ProfileLayout;
@@ -148,6 +150,7 @@ export function emptyProfile(displayName: string): ProfileDraft {
       accent: ACCENT_SWATCHES[0]!,
       background: "aurora",
       backgroundImage: "",
+      avatarImage: "",
       font: "gothic",
       decoration: DIVIDERS[1]!,
       layout: "classic",
@@ -174,6 +177,7 @@ export function readProfileDraft(input: unknown): ProfileDraft {
     ? String(themeRaw["background"])
     : "aurora";
   const backgroundImage = safeUrl(themeRaw["backgroundImage"]);
+  const avatarImage = safeUrl(themeRaw["avatarImage"]);
   const layout = PROFILE_LAYOUTS.some((option) => option.id === themeRaw["layout"])
     ? (themeRaw["layout"] as ProfileLayout)
     : "classic";
@@ -210,7 +214,7 @@ export function readProfileDraft(input: unknown): ProfileDraft {
     handle,
     displayName,
     tagline: text(raw["tagline"], MAX_TAGLINE),
-    theme: { accent, background, backgroundImage, font, decoration, layout },
+    theme: { accent, background, backgroundImage, avatarImage, font, decoration, layout },
     sections,
     published: raw["published"] !== false,
   };

@@ -190,7 +190,7 @@ export const uploadPresenceImage = createServerFn({ method: "POST" })
       throw new Error("That photo is still too large after compression.");
     }
 
-    const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+    const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : contentType === "image/gif" ? "gif" : "jpg";
     const name = `${userId}-${crypto.randomUUID()}.${ext}`;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

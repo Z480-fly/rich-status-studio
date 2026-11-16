@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { ImagePicker } from "@/components/ImagePicker";
 import { ProfileView } from "@/components/ProfileView";
 import {
   ACCENT_SWATCHES,
@@ -254,11 +255,20 @@ function ProfileBuilder() {
           <div className={`${tab === "preview" ? "hidden lg:block" : "block"} min-w-0`}>
             <section className="panel p-5">
               <h2 className="text-lg font-semibold">Identity</h2>
+              <div className="mt-4">
+                <ImagePicker
+                  label="Profile picture"
+                  allowGif
+                  round
+                  value={draft.theme.avatarImage}
+                  onChange={(avatarImage) => patchTheme({ avatarImage })}
+                />
+              </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Field label="Display name">
                   <input className="field focus:field-focus" value={draft.displayName} maxLength={40} onChange={(event) => patch({ displayName: event.target.value })} />
                 </Field>
-                <Field label="Handle" hint={`Your page: /u/${draft.handle || "…"}`}>
+                <Field label="Your custom link" hint="3–24 letters, numbers or _ — this is your shareable link.">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-muted-foreground">/u/</span>
                     <input
@@ -269,6 +279,10 @@ function ProfileBuilder() {
                     />
                   </div>
                 </Field>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 p-3">
+                <span className="min-w-0 flex-1 break-all text-sm font-medium">{publicUrl}</span>
+                <Button size="sm" variant="outline" onClick={() => void copyLink()}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy link"}</Button>
               </div>
               <div className="mt-4">
                 <Field label="Tagline" hint="A short line under your name.">
@@ -307,6 +321,7 @@ function ProfileBuilder() {
                       onChange={(event) => patchTheme({ accent: event.target.value })}
                       className="size-8 cursor-pointer rounded-full border border-border bg-transparent"
                     />
+                    <HexInput value={draft.theme.accent} onChange={(accent) => patchTheme({ accent })} />
                   </div>
                 </Field>
               </div>
@@ -335,17 +350,13 @@ function ProfileBuilder() {
                 </Field>
               </div>
               <div className="mt-4">
-                <Field label="Background image" hint="Paste an image link (https://…). It is covered by a dark scrim so text stays readable.">
-                  <input
-                    className="field focus:field-focus"
-                    type="url"
-                    inputMode="url"
-                    placeholder="https://images.unsplash.com/…"
-                    value={draft.theme.backgroundImage}
-                    maxLength={300}
-                    onChange={(event) => patchTheme({ backgroundImage: event.target.value })}
-                  />
-                </Field>
+<ImagePicker
+                  label="Background (photo or GIF)"
+                  allowGif
+                  value={draft.theme.backgroundImage}
+                  onChange={(backgroundImage) => patchTheme({ backgroundImage })}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">Animated GIFs keep moving. A dark tint keeps your text readable.</p>
               </div>
             </section>
 
@@ -458,5 +469,25 @@ function ProfileBuilder() {
         </div>
       )}
     </main>
+  );
+}
+
+function HexInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <input
+      aria-label="Hex colour code"
+      className="field w-28 font-mono focus:field-focus"
+      value={text}
+      maxLength={7}
+      placeholder="#a855f7"
+      onChange={(event) => {
+        const next = event.target.value.trim();
+        const withHash = next.startsWith("#") ? next : `#${next}`;
+        setText(withHash);
+        if (/^#[0-9a-fA-F]{6}$/.test(withHash)) onChange(withHash.toLowerCase());
+      }}
+    />
   );
 }
