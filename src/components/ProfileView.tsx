@@ -155,12 +155,21 @@ export function ProfileView({
     <div className={`w-full ${className}`} style={palette.shell}>
       <div className={`mx-auto w-full ${container} px-5 py-10 sm:px-6 sm:py-14`}>
         <header className={`flex flex-col gap-4 ${headerAlign}`}>
+          {theme.avatarImage ? (
+            <img
+              src={theme.avatarImage}
+              alt=""
+              className="size-24 shrink-0 rounded-full object-cover"
+              style={{ border: `3px solid ${theme.accent}`, boxShadow: `0 0 0 6px ${theme.accent}22` }}
+            />
+          ) : (
           <div
             className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-semibold"
             style={{ background: `color-mix(in oklab, ${theme.accent} 22%, transparent)`, border: `1px solid ${theme.accent}66`, color: theme.accent }}
           >
             {profile.displayName.slice(0, 1).toUpperCase()}
           </div>
+          )}
           <div className={layout === "stacked" ? "" : "text-center"}>
             <h1 className="text-3xl font-semibold leading-tight sm:text-4xl" style={{ color: palette.text }}>
               {stamp(profile.displayName)}

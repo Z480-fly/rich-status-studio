@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { fileToResizedDataUrl } from "@/lib/image";
+import { fileToUploadDataUrl } from "@/lib/image";
 import { uploadPresenceImage } from "@/lib/presets.functions";
 import { getAccessToken } from "@/lib/discord-client";
 
@@ -7,7 +7,11 @@ export function ImagePicker({
   label,
   value,
   onChange,
+  allowGif = false,
+  round = false,
 }: {
+  allowGif?: boolean;
+  round?: boolean;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -25,7 +29,7 @@ export function ImagePicker({
     setBusy(true);
     const previousValue = value;
     try {
-      const dataUrl = await fileToResizedDataUrl(file);
+      const dataUrl = await fileToUploadDataUrl(file, allowGif);
       setLocalPreview(dataUrl);
 
       // Inside an Activity the SDK token identifies the account; in a browser
@@ -53,7 +57,7 @@ export function ImagePicker({
       </span>
 
       <div className="mt-2 flex items-start gap-3">
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-input text-xl">
+        <div className={`flex size-16 shrink-0 items-center justify-center overflow-hidden ${round ? "rounded-full" : "rounded-xl"} border border-border bg-input text-xl`}>
           {preview ? (
             <img src={preview} alt="" className="size-full object-cover" />
           ) : (
